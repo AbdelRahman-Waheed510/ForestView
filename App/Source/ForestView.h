@@ -138,6 +138,12 @@ struct State
 	}
 };
 
+struct ExtentionSelected 
+{
+	std::string ext;
+	bool selected = false;
+};
+
 enum class Theme 
 {
 DARK_MODE,
@@ -330,6 +336,10 @@ private:
 	bool m_showSelectionCursor = false;
 	bool m_showSelectionAnchor = true;
 	bool m_showEditUi = false;
+
+
+	std::vector<ExtentionSelected> m_extentionsInThisDirectory;
+	std::vector<std::string> selectedExtentions;
 public:
 
 	ForestView(TexturesManager& texture_manager) : M_texturesManager(texture_manager)
@@ -399,6 +409,8 @@ public:
 	void largest_files_slider();
 
 	void advanced_search();
+
+	void Combine_files_popup();
 
 	void access_denied();
 	// Folders Tree 

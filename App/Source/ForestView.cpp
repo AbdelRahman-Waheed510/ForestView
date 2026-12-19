@@ -588,7 +588,8 @@ void ForestView::on_update()
 									call_timed_tooltip(*result.msg, ImVec4(1.0, 0.0, 0.0, 1.0), (*result.msg).size() * 0.05);
 								}
 								Timer t(true);
-								m_index.addRecuirselyToDataBase(*result.finalPath);
+								if (task->task_type == TaskType::COPY_PASTE) m_index.addRecuirselyToDataBase(*result.finalPath);
+								else m_index.renameFromDataBase(task->source, *result.finalPath);
 								t.Stop();
 								std::cout << "time taken by the add to database: " << t.GetElapsedSeconds() << std::endl;
 								if (m_isSearcing) 
@@ -1895,6 +1896,39 @@ void ForestView::tool_bar()
 			ImGui::EndTooltip();
 		}
 		ImGui::SameLine();
+
+		if (ImGui::Button("Combine Files")) 
+		{
+			if (!ImGui::IsPopupOpen("CombineFiles"))
+			{
+				m_extentionsInThisDirectory.clear();
+				const auto& entries = tabs[current_tab]->fileExplorer->get_entries();
+				m_extentionsInThisDirectory.reserve(tabs[current_tab]->fileExplorer->get_size());
+
+				std::unordered_map<std::string, bool> visited = { {"", false} };
+
+				for (const Entry& entry : entries) 
+				{
+					const std::string& ext = entry.entry.path().extension().string();
+					if (!visited[ext])
+					{
+						ExtentionSelected e;
+						e.ext = ext;
+						e.selected = false;
+						m_extentionsInThisDirectory.emplace_back(e);
+						visited[ext] = true;
+					}
+				}
+
+				selectedExtentions.clear();
+				selectedExtentions.reserve(m_extentionsInThisDirectory.size());
+
+				ImGui::OpenPopup("CombineFiles");
+			}
+		}
+
+		ImGui::SameLine();
+
 		// ##########################################################################
 		ImGui::SetCursorPosX(1860.0f);
 		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
@@ -1917,6 +1951,8 @@ void ForestView::tool_bar()
 		largest_files_slider();
 
 		advanced_search();
+
+		Combine_files_popup();
 
 		edit_ui();
 	}
@@ -3038,6 +3074,65 @@ void ForestView::advanced_search()
 		else m_isSearcing = false;
 		ImGui::End();
 
+	}
+}
+
+// Combine files Popup
+void ForestView::Combine_files_popup() 
+{
+	if (ImGui::BeginPopup("CombineFiles")) 
+	{
+		ImGui::SeparatorText("Files extentions exist in the current directory: ");
+
+		for (size_t i = 0; i < static_cast<int>(m_extentionsInThisDirectory.size()); ++i)
+		{
+			auto& extInfo = m_extentionsInThisDirectory[i];
+			if (extInfo.ext.empty()) continue;
+
+			ImGui::PushID(i);
+			ImGui::BeginDisabled(extInfo.selected);
+			if (ImGui::Button(extInfo.ext.c_str()))
+			{
+				selectedExtentions.push_back(extInfo.ext);
+				extInfo.selected = true;
+			}
+			ImGui::PopID();
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+		}
+		ImGui::NewLine();
+		ImGui::SeparatorText("Seleceted extentions");
+		for (size_t i = 0; i < static_cast<int>(selectedExtentions.size()); ++i)
+		{
+			const std::string& ext = selectedExtentions[i];
+			if (ext.empty()) continue;
+
+			ImGui::PushID(i);
+			if (ImGui::Button(ext.c_str()))
+			{
+				for (size_t i = 0; i < static_cast<int>(m_extentionsInThisDirectory.size()); ++i)
+				{
+					auto& extInfo = m_extentionsInThisDirectory[i];
+					if (ext == extInfo.ext) 
+					{
+						extInfo.selected = false;
+						std::erase(selectedExtentions, ext);
+						break;
+					}
+				}
+			}
+			ImGui::SameLine();
+			ImGui::PopID();
+		}
+		ImGui::NewLine();
+		ImGui::Separator();
+
+		ImGui::BeginDisabled(selectedExtentions.empty());
+		ImGui::Button("Combine");
+		ImGui::SetItemTooltip("Tet");
+		ImGui::EndDisabled();
+
+		ImGui::EndPopup();
 	}
 }
 
