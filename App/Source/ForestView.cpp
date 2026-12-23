@@ -3101,6 +3101,7 @@ void ForestView::Combine_files_popup()
 			ImGui::SameLine();
 		}
 		ImGui::NewLine();
+
 		ImGui::SeparatorText("Seleceted extentions");
 		for (size_t i = 0; i < static_cast<int>(selectedExtentions.size()); ++i)
 		{
@@ -3127,8 +3128,29 @@ void ForestView::Combine_files_popup()
 		ImGui::NewLine();
 		ImGui::Separator();
 
-		ImGui::BeginDisabled(selectedExtentions.empty());
-		ImGui::Button("Combine");
+		static std::string outputPath = "";
+		bool pathExist = false;
+		if (ImGui::InputText("Output Path: ", &outputPath)) 
+		{
+			fs::path path = fs::path(outputPath);
+			AccessResult res = tabs[current_tab]->fileExplorer->check_access(path);
+			if (res == AccessResult::NOT_FOUND || res == AccessResult::ACCESS_DENIED || res == AccessResult::LOCKED_OR_IN_USE)
+			{
+				call_timed_tooltip("This path doesnot exist..", { 1.0f,0.0f,0.0f,1.0f }, 2.0f);
+				pathExist = false;
+			}
+			else
+			{
+				call_timed_tooltip("This path is valid", { 0.0f,1.0f,0.0f,1.0f }, 2.0f);
+				pathExist = true;
+			}
+		}
+
+		ImGui::BeginDisabled(selectedExtentions.empty() || outputPath.empty() || !pathExist);
+		if (ImGui::Button("Combine")) 
+		{
+
+		}
 		ImGui::SetItemTooltip("Tet");
 		ImGui::EndDisabled();
 
