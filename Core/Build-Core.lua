@@ -20,6 +20,7 @@ project "Core"
       "source/Tasks Manager",
       "source/Index",
       "source/Selection Manager",
+      "source/FileCombiner",
 
       "../Vendor/stb_image",
       "../Vendor/imgui-docking",
