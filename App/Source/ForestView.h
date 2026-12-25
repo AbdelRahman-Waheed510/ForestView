@@ -9,6 +9,7 @@ namespace fs = std::filesystem;
 #include "FileExplorer.h"
 #include "TasksManager.h"
 #include "Index.h"
+#include "FileCombiner/fileCombiner.h"
 #include "Selection Manager/SelectionManager.h"
 
 static int id = 1;
@@ -58,7 +59,8 @@ enum viewType
 enum openTapType 
 {
 NEW, 
-COPY
+COPY,
+NEW_WITH_PATH
 };
 
 struct State 
@@ -340,6 +342,8 @@ private:
 
 	std::vector<ExtentionSelected> m_extentionsInThisDirectory;
 	std::vector<std::string> selectedExtentions;
+
+	std::optional<fs::path> m_newTapPathPending;
 public:
 
 	ForestView(TexturesManager& texture_manager) : M_texturesManager(texture_manager)
@@ -462,9 +466,11 @@ public:
 	// tabs Bar
 	void tab_bar();
 
-	void create_tab_helper();
+	void create_tab_helper(openTapType type, const std::optional<fs::path>& openPath = std::nullopt);
 
 	std::unique_ptr<State> open_new_tab(std::unique_ptr<State>& newTab);
+
+	std::unique_ptr<State> open_new_with_path_tab(std::unique_ptr<State>& newTab, const fs::path& openPath);
 
 	std::unique_ptr<State> open_copy_tab(std::unique_ptr<State>& newTab);
 

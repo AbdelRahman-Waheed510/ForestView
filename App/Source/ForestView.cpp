@@ -1092,6 +1092,12 @@ void ForestView::on_update()
 
 		render_debug_panel(); 
 
+
+		if (m_newTapPathPending.has_value()) 
+		{
+			create_tab_helper(openTapType::NEW_WITH_PATH, m_newTapPathPending);
+			m_newTapPathPending = std::nullopt;
+		}
 	}
 		ImGui::End();
 }
@@ -1256,13 +1262,13 @@ void ForestView::tab_bar()
 	ImGui::SameLine();
 	if (ImGui::Button("+"))
 	{
-		create_tab_helper();
+		create_tab_helper(m_openTabType);
 	}
 	if (m_ctrlPressd && ImGui::IsKeyPressed(ImGuiKey_T, false)) 
 	{
 		if (!ImGui::GetIO().WantCaptureKeyboard)
 		{
-			create_tab_helper();
+			create_tab_helper(m_openTabType);
 		}
 	}
 	
@@ -1320,17 +1326,25 @@ void ForestView::tab_bar()
 	ImGui::EndChild();
 }
 
-void ForestView::create_tab_helper() 
+void ForestView::create_tab_helper(openTapType type, const std::optional<fs::path>& openPath)
 {
 	std::unique_ptr<State> newTab = std::make_unique<State>();
-	if (m_openTabType == NEW)
+	if (type == NEW)
 	{
 		tabs.emplace_back(open_new_tab(newTab));
 	}
-	else if (m_openTabType == COPY)
+	else if (type == COPY)
 	{
 		tabs.emplace_back(open_copy_tab(newTab));
 	}
+	else if (type == NEW_WITH_PATH) 
+	{
+		if (openPath.has_value()) 
+		{
+			tabs.emplace_back(open_new_with_path_tab(newTab, openPath.value()));
+		}
+	}
+
 	current_tab = (int)tabs.size() - 1;
 	open_new_tab_factor = current_tab;
 }
@@ -1342,6 +1356,19 @@ std::unique_ptr<State> ForestView::open_new_tab(std::unique_ptr<State>& newTab)
 	newTab->t.iniThisPc("THIS PC");
 	newTab->t.fillThisPcWithDrives(newTab->fileExplorer->get_partitions());
 
+	return std::move(newTab);
+}
+
+std::unique_ptr<State> ForestView::open_new_with_path_tab(std::unique_ptr<State>& newTab, const fs::path& openPath)
+{
+	newTab->fileExplorer = std::make_unique<Explorer>(M_texturesManager);
+	newTab->entries = newTab->fileExplorer->get_entries();
+	newTab->t.iniThisPc("THIS PC");
+	newTab->t.fillThisPcWithDrives(newTab->fileExplorer->get_partitions());
+
+	newTab->current_path = openPath;
+
+	newTab->entries_need_update = true;
 	return std::move(newTab);
 }
 
@@ -5100,6 +5127,19 @@ void ForestView::handle_entries_mouse_click(const fs::directory_entry& entry, in
 						call_timed_tooltip("You don't currently have permission to access this folder", ImVec4(1.0, 0.0, 0.0, 1.0), 3.0);
 					}
 				}
+			}
+		}
+		else if (ImGui::IsMouseReleased(ImGuiMouseButton_Middle))
+		{
+			if (entry.is_directory())
+			{
+				bool check = check_access(entry);
+				if (check == false)
+				{
+					call_timed_tooltip("You don't currently have permission to access this folder", ImVec4(1.0, 0.0, 0.0, 1.0), 3.0);
+					return;
+				}
+				m_newTapPathPending = entry.path();
 			}
 		}
 	}
