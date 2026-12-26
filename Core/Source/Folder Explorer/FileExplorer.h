@@ -3,7 +3,6 @@
 #include "Texture.h"
 #include "SHA256.h"
 #include <fribidi/fribidi.h>
-
 namespace fs = std::filesystem;
 
 class Timer
@@ -165,6 +164,12 @@ struct RenameReturn
 	std::optional<fs::path> finalPath;
 	bool success;
 	std::optional<std::string> msg;
+};
+
+struct ExtentionSelected
+{
+	std::string ext;
+	bool selected = false;
 };
 
 struct CopyReturn 
@@ -990,7 +995,6 @@ public:
 		return parentIt == parentPath.end();
 	}
 
-
 	const CopyReturn copy_paste(const fs::path& source, const fs::path& destination, std::atomic<double>& Sizeprogress, std::atomic<int>& filesCountProgress, std::atomic<bool>& cancel_request, std::atomic<bool>& finished)
 	{
 		Guard guard(finished);
@@ -1472,6 +1476,83 @@ public:
 			}
 		}
 		return;
+	}
+
+	std::vector<fs::path> get_files_from_path(const fs::path& path, bool recuirsive) 
+	{
+		std::vector<fs::path> res;
+		
+		std::error_code ec;
+		if (recuirsive) 
+		{
+			for (const auto& entry : fs::directory_iterator(path, ec)) 
+			{
+				if (ec) continue;
+				
+				AccessResult check = check_access(entry.path());
+				if (check == AccessResult::ACCESS_DENIED || check == AccessResult::LOCKED_OR_IN_USE)
+				{
+					continue;
+				}
+				if (entry.is_directory()) continue;
+
+				res.emplace_back(entry.path());
+			}
+		}
+		else 
+		{
+			for (const auto& entry : fs::recursive_directory_iterator(path, ec))
+			{
+				if (ec) continue;
+
+				AccessResult check = check_access(entry.path());
+				if (check == AccessResult::ACCESS_DENIED || check == AccessResult::LOCKED_OR_IN_USE)
+				{
+					continue;
+				}
+				if (entry.is_directory()) continue;
+
+				res.emplace_back(entry.path());
+			}
+		}
+		return res;
+	}
+
+	void get_extentions_from_path(const fs::path& path,std::vector<ExtentionSelected>& res,bool recursive)
+	{
+		std::unordered_set<std::string> visited;
+
+		std::error_code ec;
+
+		fs::recursive_directory_iterator it( path,fs::directory_options::skip_permission_denied, ec);
+
+		fs::recursive_directory_iterator end;
+
+		while (it != end)
+		{
+			const auto& entry = *it;
+
+			if (!recursive && entry.is_directory(ec))
+			{
+				it.disable_recursion_pending();
+			}
+
+			ec.clear();
+
+			if (!entry.is_directory(ec) && !ec)
+			{
+				std::string extension = entry.path().extension().string();
+
+				if (!extension.empty() && visited.insert(extension).second)
+				{
+					res.push_back({ extension, false });
+				}
+			}
+
+			ec.clear();
+			it.increment(ec);
+			ec.clear();
+		}
 	}
 
 };
