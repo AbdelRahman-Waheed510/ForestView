@@ -21,6 +21,8 @@ project "Core"
       "source/Index",
       "source/Selection Manager",
       "source/FileCombiner",
+      "source/Timer",
+      "source/Types",
 
       "../Vendor/stb_image",
       "../Vendor/imgui-docking",
