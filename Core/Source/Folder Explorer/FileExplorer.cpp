@@ -46,29 +46,6 @@ std::string Utils::to_display_sring(const std::string& utf8)
 	return out;
 }
 
-std::string Utils::generate_new_folder_name(const fs::path& dir, const std::string& name, const NewType& type)
-{
-	std::error_code ec;
-	if (!fs::exists(dir / utf8_to_path(name), ec)) return name;
-
-	std::string stem = name;
-	std::string ext;
-
-	if (type == NewType::REG_FILE)
-	{
-		const fs::path namePath = utf8_to_path(name);
-		stem = path_to_utf8(namePath.stem());
-		ext = path_to_utf8(namePath.extension());
-	}
-
-	for (int count = 1;; ++count)
-	{
-		std::string candidate = std::format("{} ({}){}", stem, count, ext);
-		if (!fs::exists(dir / utf8_to_path(candidate), ec))
-			return candidate;
-	}
-}
-
 std::string Utils::to_lower(std::string str)
 {
     {

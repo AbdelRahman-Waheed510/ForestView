@@ -21,6 +21,7 @@ project "Core"
       "source/Index",
       "source/Selection Manager",
       "source/FileCombiner",
+      "source/FileOperations",
       "source/Timer",
       "source/Types",
 

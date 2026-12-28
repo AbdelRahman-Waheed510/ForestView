@@ -32,6 +32,10 @@ project "App"
       "../Core/Source/Renderer",
       "../Core/Source/Tasks Manager",
       "../Core/Source/Index",
+      "../Core/Source/Timer",
+      "../Core/Source/Types",
+      "../Core/Source/FileOperations",
+      "../Core/Source/FileUtils",
 
       "../Vendor/stb_image",
       "../Vendor/imgui-docking",
