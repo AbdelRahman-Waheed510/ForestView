@@ -271,14 +271,6 @@ public:
 		return;
 	}
 
-	void to_lower(std::string& word)
-	{
-		for (auto& c : word) 
-		{
-			c = std::tolower(c);
-		}
-		return;
-	}
 
 	void search(const fs::path& path, std::string keyword)
 	{
@@ -409,20 +401,6 @@ public:
 		}
 	}
 
-	bool is_subpath(const fs::path& child, const fs::path& parent)
-	{
-		std::error_code ec;
-
-		auto childPath = fs::weakly_canonical(child, ec);
-		if (ec) return false;
-
-		auto parentPath = fs::weakly_canonical(parent, ec);
-		if (ec) return false;
-
-		auto [parentIt, childIt] = std::mismatch(parentPath.begin(), parentPath.end(), childPath.begin(), childPath.end());
-
-		return parentIt == parentPath.end();
-	}
 
 
 		}
